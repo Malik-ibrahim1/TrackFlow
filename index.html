@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowTrack - Task Manager</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+    <!-- FullCalendar CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Authentication Modal -->
+    <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="authModalLabel">Welcome to FlowTrack</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-tabs" id="authTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="login-tab" data-bs-toggle="tab" data-bs-target="#login" type="button" role="tab" aria-controls="login" aria-selected="true">Login</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="register-tab" data-bs-toggle="tab" data-bs-target="#register" type="button" role="tab" aria-controls="register" aria-selected="false">Register</button>
+                        </li>
+                    </ul>
+                    <div class="tab-content p-3" id="authTabsContent">
+                        <div class="tab-pane fade show active" id="login" role="tabpanel" aria-labelledby="login-tab">
+                            <form id="loginForm">
+                                <div class="mb-3">
+                                    <label for="loginEmail" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="loginEmail" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="loginPassword" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="loginPassword" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Login</button>
+                            </form>
+                        </div>
+                        <div class="tab-pane fade" id="register" role="tabpanel" aria-labelledby="register-tab">
+                            <form id="registerForm">
+                                <div class="mb-3">
+                                    <label for="registerName" class="form-label">Full Name</label>
+                                    <input type="text" class="form-control" id="registerName" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="registerEmail" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="registerEmail" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="registerPassword" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="registerPassword" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Register</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application (initially hidden) -->
+    <div id="app" class="d-none">
+        <!-- Navigation -->
+        <nav class="navbar navbar-expand-lg navbar-dark">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">
+                    <i class="bi bi-check-square-fill me-2"></i>
+                    FlowTrack
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link dashboard-link active" href="#" data-page="dashboard">Dashboard</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link teams-link" href="#" data-page="teams">Teams</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link calendar-link" href="#" data-page="calendar">Calendar</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex align-items-center">
+                        <div class="input-group me-3" style="width: 250px;">
+                            <input type="text" class="form-control" placeholder="Search tasks..." id="searchInput">
+                            <button class="btn btn-light" type="button">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-light dropdown-toggle d-flex align-items-center" type="button" id="userDropdown" data-bs-toggle="dropdown">
+                                <div class="user-avatar me-2" id="userAvatar">U</div>
+                                <span id="userName">User</span>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item profile-link" href="#" data-page="profile">Profile</a></li>
+                                <li><a class="dropdown-item settings-link" href="#" data-page="settings">Settings</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" id="logoutBtn">Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid py-4">
+            <div class="row">
+                <!-- Sidebar (only for dashboard) -->
+                <div class="col-lg-3 mb-4 dashboard-sidebar">
+                    <div class="sidebar p-3">
+                        <div class="d-grid mb-4">
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#taskModal">
+                                <i class="bi bi-plus-circle me-2"></i> New Task
+                            </button>
+                        </div>
+                        
+                        <h6 class="text-uppercase text-muted mb-3">Views</h6>
+                        <div class="d-flex mb-3">
+                            <div class="view-toggle me-2 active" data-view="kanban">
+                                <i class="bi bi-columns-gap"></i> Kanban
+                            </div>
+                            <div class="view-toggle" data-view="list">
+                                <i class="bi bi-list-task"></i> List
+                            </div>
+                        </div>
+                        
+                        <h6 class="text-uppercase text-muted mb-3">Filters</h6>
+                        <div class="mb-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" id="priorityFilter">
+                                <option value="all">All Priorities</option>
+                                <option value="high">High</option>
+                                <option value="medium">Medium</option>
+                                <option value="low">Low</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Assignee</label>
+                            <select class="form-select" id="assigneeFilter">
+                                <option value="all">All Assignees</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Due Date</label>
+                            <select class="form-select" id="dueDateFilter">
+                                <option value="all">All Dates</option>
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                                <option value="overdue">Overdue</option>
+                            </select>
+                        </div>
+                        
+                        <h6 class="text-uppercase text-muted mb-3">Teams</h6>
+                        <div class="list-group" id="sidebarTeams">
+                            <!-- Teams will be dynamically added here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Main Content -->
+                <div class="col-lg-9">
+                    <!-- Dashboard Page -->
+                    <div id="dashboardPage" class="page-section active">
+                        <div class="main-content p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h4 class="mb-0">Task Board</h4>
+                                <div class="d-flex">
+                                    <button class="btn btn-outline-primary me-2" id="exportBtn">
+                                        <i class="bi bi-download me-1"></i> Export
+                                    </button>
+                                    <button class="btn btn-outline-primary" id="importBtn">
+                                        <i class="bi bi-upload me-1"></i> Import
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Stats Cards -->
+                            <div class="row mb-4">
+                                <div class="col-md-3">
+                                    <div class="stats-card">
+                                        <h6>Total Tasks</h6>
+                                        <h3 id="totalTasks">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stats-card">
+                                        <h6>Completed</h6>
+                                        <h3 id="completedTasks">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stats-card">
+                                        <h6>In Progress</h6>
+                                        <h3 id="inProgressTasks">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stats-card">
+                                        <h6>Overdue</h6>
+                                        <h3 id="overdueTasks">0</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Kanban View -->
+                            <div id="kanbanView">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="task-column kanban-column">
+                                            <h5 class="d-flex justify-content-between align-items-center">
+                                                To Do
+                                                <span class="badge bg-secondary" id="todoCount">0</span>
+                                            </h5>
+                                            <div class="task-list" id="todoList" data-status="todo">
+                                                <!-- Tasks will be dynamically added here -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="task-column kanban-column">
+                                            <h5 class="d-flex justify-content-between align-items-center">
+                                                In Progress
+                                                <span class="badge bg-primary" id="inProgressCount">0</span>
+                                            </h5>
+                                            <div class="task-list" id="inProgressList" data-status="in-progress">
+                                                <!-- Tasks will be dynamically added here -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="task-column kanban-column">
+                                            <h5 class="d-flex justify-content-between align-items-center">
+                                                Done
+                                                <span class="badge bg-success" id="doneCount">0</span>
+                                            </h5>
+                                            <div class="task-list" id="doneList" data-status="done">
+                                                <!-- Tasks will be dynamically added here -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- List View -->
+                            <div id="listView" class="d-none">
+                                <div class="filter-section">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            <label class="form-label">Sort By</label>
+                                            <select class="form-select" id="sortBy">
+                                                <option value="dueDate">Due Date</option>
+                                                <option value="priority">Priority</option>
+                                                <option value="title">Title</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Order</label>
+                                            <select class="form-select" id="sortOrder">
+                                                <option value="asc">Ascending</option>
+                                                <option value="desc">Descending</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="list-container" id="taskListContainer">
+                                    <!-- Tasks in list view will be dynamically added here -->
+                                </div>
+                            </div>
+                            
+                            <!-- Activity Feed -->
+                            <div class="mt-5">
+                                <h5>Recent Activity</h5>
+                                <div class="activity-feed" id="activityFeed">
+                                    <!-- Activity items will be dynamically added here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teams Page -->
+                    <div id="teamsPage" class="page-section">
+                        <div class="main-content p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h4 class="mb-0">Teams</h4>
+                                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#teamModal">
+                                    <i class="bi bi-plus-circle me-2"></i> New Team
+                                </button>
+                            </div>
+                            
+                            <div class="row" id="teamsContainer">
+                                <!-- Teams will be dynamically added here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Page -->
+                    <div id="calendarPage" class="page-section">
+                        <div class="main-content p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h4 class="mb-0">Calendar</h4>
+                                <div>
+                                    <button class="btn btn-outline-primary me-2" id="monthViewBtn">
+                                        <i class="bi bi-calendar-month me-1"></i> Month
+                                    </button>
+                                    <button class="btn btn-outline-primary" id="weekViewBtn">
+                                        <i class="bi bi-calendar-week me-1"></i> Week
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="calendar-container">
+                                <div id="calendar"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Page -->
+                    <div id="profilePage" class="page-section">
+                        <div class="main-content p-4">
+                            <div class="profile-header d-flex align-items-center">
+                                <div class="profile-avatar" id="profileAvatar">U</div>
+                                <div>
+                                    <h3 id="profileName">User Name</h3>
+                                    <p id="profileEmail" class="mb-0">user@example.com</p>
+                                    <p id="profileRole" class="mb-0">Member since <span id="memberSince">2023</span></p>
+                                </div>
+                            </div>
+                            
+                            <div class="row mt-4">
+                                <div class="col-md-8">
+                                    <div class="settings-section">
+                                        <h5>Personal Information</h5>
+                                        <form id="profileForm">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="profileFirstName" class="form-label">First Name</label>
+                                                        <input type="text" class="form-control" id="profileFirstName">
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="profileLastName" class="form-label">Last Name</label>
+                                                        <input type="text" class="form-control" id="profileLastName">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="profileEmailInput" class="form-label">Email</label>
+                                                <input type="email" class="form-control" id="profileEmailInput">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="profileBio" class="form-label">Bio</label>
+                                                <textarea class="form-control" id="profileBio" rows="3"></textarea>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">Update Profile</button>
+                                        </form>
+                                    </div>
+                                    
+                                    <div class="settings-section">
+                                        <h5>Task Statistics</h5>
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-body">
+                                                        <h6 class="card-title">Tasks Created</h6>
+                                                        <h3 id="userTasksCreated">0</h3>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="card mb-3">
+                                                    <div class="card-body">
+                                                        <h6 class="card-title">Tasks Completed</h6>
+                                                        <h3 id="userTasksCompleted">0</h3>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="settings-section">
+                                        <h5>Recent Activity</h5>
+                                        <div id="userActivityFeed">
+                                            <!-- User activity will be dynamically added here -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Settings Page -->
+                    <div id="settingsPage" class="page-section">
+                        <div class="main-content p-4">
+                            <h4 class="mb-4">Settings</h4>
+                            
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="settings-section">
+                                        <h5>Account Settings</h5>
+                                        <form id="accountSettingsForm">
+                                            <div class="mb-3">
+                                                <label for="settingsEmail" class="form-label">Email</label>
+                                                <input type="email" class="form-control" id="settingsEmail">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="currentPassword" class="form-label">Current Password</label>
+                                                <input type="password" class="form-control" id="currentPassword">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="newPassword" class="form-label">New Password</label>
+                                                <input type="password" class="form-control" id="newPassword">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="confirmPassword" class="form-label">Confirm New Password</label>
+                                                <input type="password" class="form-control" id="confirmPassword">
+                                            </div>
+                                            <button type="submit" class="btn btn-primary">Update Account</button>
+                                        </form>
+                                    </div>
+                                    
+                                    <div class="settings-section">
+                                        <h5>Notification Preferences</h5>
+                                        <div class="form-check form-switch mb-3">
+                                            <input class="form-check-input" type="checkbox" id="emailNotifications" checked>
+                                            <label class="form-check-label" for="emailNotifications">Email Notifications</label>
+                                        </div>
+                                        <div class="form-check form-switch mb-3">
+                                            <input class="form-check-input" type="checkbox" id="pushNotifications" checked>
+                                            <label class="form-check-label" for="pushNotifications">Push Notifications</label>
+                                        </div>
+                                        <div class="form-check form-switch mb-3">
+                                            <input class="form-check-input" type="checkbox" id="taskReminders">
+                                            <label class="form-check-label" for="taskReminders">Task Reminders</label>
+                                        </div>
+                                        <button class="btn btn-primary" id="saveNotificationSettings">Save Preferences</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <div class="settings-section">
+                                        <h5>Appearance</h5>
+                                        <div class="mb-3">
+                                            <label for="themeSelect" class="form-label">Theme</label>
+                                            <select class="form-select" id="themeSelect">
+                                                <option value="light">Light</option>
+                                                <option value="dark">Dark</option>
+                                                <option value="auto">Auto (System)</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="languageSelect" class="form-label">Language</label>
+                                            <select class="form-select" id="languageSelect">
+                                                <option value="en">English</option>
+                                                <option value="es">Spanish</option>
+                                                <option value="fr">French</option>
+                                            </select>
+                                        </div>
+                                        <button class="btn btn-primary" id="saveAppearanceSettings">Save Appearance</button>
+                                    </div>
+                                    
+                                    <div class="settings-section">
+                                        <h5>Danger Zone</h5>
+                                        <div class="d-grid gap-2">
+                                            <button class="btn btn-outline-danger" id="deleteAccountBtn">Delete Account</button>
+                                            <button class="btn btn-outline-warning" id="clearDataBtn">Clear All Data</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal fade" id="taskModal" tabindex="-1" aria-labelledby="taskModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="taskModalLabel">Create New Task</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="taskForm">
+                        <input type="hidden" id="taskId">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label for="taskTitle" class="form-label">Task Title</label>
+                                    <input type="text" class="form-control" id="taskTitle" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="taskDescription" class="form-label">Description</label>
+                                    <textarea class="form-control" id="taskDescription" rows="4"></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="taskComments" class="form-label">Comments</label>
+                                    <div class="comments-container mb-2" id="commentsContainer">
+                                        <!-- Comments will be dynamically added here -->
+                                    </div>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="newComment" placeholder="Add a comment...">
+                                        <button class="btn btn-outline-primary" type="button" id="addCommentBtn">Add</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="taskPriority" class="form-label">Priority</label>
+                                    <select class="form-select" id="taskPriority">
+                                        <option value="low">Low</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="high">High</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="taskStatus" class="form-label">Status</label>
+                                    <select class="form-select" id="taskStatus">
+                                        <option value="todo">To Do</option>
+                                        <option value="in-progress">In Progress</option>
+                                        <option value="done">Done</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="taskDueDate" class="form-label">Due Date</label>
+                                    <input type="date" class="form-control" id="taskDueDate">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="taskAssignee" class="form-label">Assignee</label>
+                                    <select class="form-select" id="taskAssignee">
+                                        <!-- Options will be dynamically added -->
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="taskCategory" class="form-label">Category</label>
+                                    <select class="form-select" id="taskCategory">
+                                        <option value="general">General</option>
+                                        <option value="development">Development</option>
+                                        <option value="design">Design</option>
+                                        <option value="marketing">Marketing</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Attachments</label>
+                                    <div class="file-attachments mb-2" id="fileAttachments">
+                                        <!-- File attachments will be dynamically added here -->
+                                    </div>
+                                    <input type="file" class="form-control" id="taskAttachment" multiple>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveTaskBtn">Save Task</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Modal -->
+    <div class="modal fade" id="teamModal" tabindex="-1" aria-labelledby="teamModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="teamModalLabel">Create New Team</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="teamForm">
+                        <input type="hidden" id="teamId">
+                        <div class="mb-3">
+                            <label for="teamName" class="form-label">Team Name</label>
+                            <input type="text" class="form-control" id="teamName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="teamDescription" class="form-label">Description</label>
+                            <textarea class="form-control" id="teamDescription" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="teamColor" class="form-label">Team Color</label>
+                            <input type="color" class="form-control form-control-color" id="teamColor" value="#4361ee">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Team Members</label>
+                            <div id="teamMembersSelection">
+                                <!-- Team member checkboxes will be dynamically added here -->
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveTeamBtn">Save Team</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="actionToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <i class="bi bi-info-circle text-primary me-2"></i>
+                <strong class="me-auto">FlowTrack</strong>
+                <small>Just now</small>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                Task created successfully!
+            </div>
+        </div>
+    </div>
+
+    <!-- FullCalendar JS -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>
